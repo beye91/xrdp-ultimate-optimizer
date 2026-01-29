@@ -1,0 +1,180 @@
+# xRDP Configuration (Optimized)
+# /etc/xrdp/xrdp.ini
+#
+# This is an example optimized xrdp.ini with buffer settings for VPN environments.
+# Key changes marked with # OPTIMIZED comments.
+
+[Globals]
+; xrdp.ini file version number
+ini_version=1
+
+; fork a new process for each incoming connection
+fork=true
+
+; ports to listen on, number or names in /etc/services
+port=3389
+
+; 'port' above should use vsock://socketnumber:cidnumber format
+use_vsock=false
+
+; regulate if the listening socket use socket option tcp_nodelay
+; no buffering will be performed in the TCP stack
+tcp_nodelay=true
+
+; OPTIMIZED: 4MB TCP send buffer (was 32768 or unset)
+; Requires kernel wmem_max >= 4194304
+tcp_send_buffer_bytes=4194304
+
+; OPTIMIZED: 4MB TCP receive buffer (was commented out or 32768)
+; This setting is CRITICAL - often disabled by default!
+; Requires kernel rmem_max >= 4194304
+tcp_recv_buffer_bytes=4194304
+
+; regulate if the listening socket use socket option keepalive
+; if the network connection disappear without close messages
+; the connection will be closed after the keepalive timeout
+tcp_keepalive=true
+
+; set tcp send/recv buffer (SO_SNDBUF/SO_RCVBUF)
+; use_tcp_buffers=true
+
+; security layer can be 'tls', 'rdp' or 'negotiate'
+; for client compatibility, 'negotiate' is recommended
+security_layer=negotiate
+
+; minimum security level allowed for client
+; can be 'none', 'low', 'medium', 'high', 'fips'
+crypt_level=high
+
+; X.509 certificate and private key
+certificate=
+key_file=
+
+; set SSL protocols
+; can be comma-separated list of 'SSLv3', 'TLSv1', 'TLSv1.1', 'TLSv1.2', 'TLSv1.3'
+ssl_protocols=TLSv1.2, TLSv1.3
+
+; TLS ciphers
+tls_ciphers=HIGH
+
+; Section name to use for automatic login if the client sends username
+; and password in connection info block
+autorun=
+
+; Allow logging in without a desktop, start desktop later
+allow_channels=true
+allow_multimon=true
+
+; OPTIMIZED: Maximum color depth (was sometimes 16 or 24)
+; 32-bit provides best quality for modern displays
+max_bpp=32
+
+; Default color depth if client doesn't specify
+; Reduced to 16 if bandwidth is a concern
+; max_bpp=32 takes precedence for capability
+; Note: 24/32 uses more bandwidth but better quality
+new_cursors=true
+
+; Require credentials for connection
+require_credentials=true
+
+; Bulk compression level
+bulk_compression=true
+
+; Allow font glyph caching
+; Improves text rendering performance
+font_cursor_glyph_cache=true
+
+; paint a rectangle on the desktop
+; no need for wallpaper, just show solid color
+; reduces bandwidth
+#black=000000
+#grey=c0c0c0
+
+; hide log window from users
+#hidelogwindow=true
+
+; Session type used for automatic login
+; Values: Xorg, Xvnc, vnc-any, sesman-any
+; default is Xorg
+#autorun=Xorg
+
+; Log file location
+; /dev/null to disable
+; Note: sesman has separate logging
+[Logging]
+LogFile=/var/log/xrdp.log
+LogLevel=INFO
+EnableSyslog=true
+SyslogLevel=INFO
+
+[Channels]
+; Channel name restrictions
+; example: channel.printer=true
+
+; Allow clipboard sharing
+cliprdr=true
+
+; Allow sound redirection
+rdpsnd=true
+
+; Allow drive redirection
+rdpdr=true
+
+; Allow dynamic virtual channels
+drdynvc=true
+
+; Allow graphics pipeline
+rail=true
+
+; Allow USB redirection
+urbdrc=true
+
+[Xorg]
+name=Xorg
+lib=libxup.so
+username=ask
+password=ask
+ip=127.0.0.1
+port=-1
+code=20
+
+[Xvnc]
+name=Xvnc
+lib=libvnc.so
+username=ask
+password=ask
+ip=127.0.0.1
+port=-1
+#xserverbpp=24
+#delay_ms=2000
+
+[vnc-any]
+name=vnc-any
+lib=libvnc.so
+ip=ask
+port=ask5900
+username=na
+password=ask
+#pamusername=asksame
+#pampassword=asksame
+#pamsessionmng=127.0.0.1
+#delay_ms=2000
+
+[neutrinordp-any]
+name=neutrinordp-any
+lib=libxrdpneutrinordp.so
+ip=ask
+port=ask3389
+username=ask
+password=ask
+
+; NOTE: You can add more session types below
+; Example for specific VNC server:
+;[myvnc]
+;name=My VNC Server
+;lib=libvnc.so
+;ip=192.168.1.100
+;port=5901
+;username=ask
+;password=ask

@@ -1,0 +1,107 @@
+# xRDP Kernel Network Optimization
+# /etc/sysctl.d/99-xrdp-optimized.conf
+#
+# Combined TCP buffer, MTU discovery, and VPN resilience settings
+# for optimal xRDP performance over VPN connections.
+#
+# Apply with: sudo sysctl -p /etc/sysctl.d/99-xrdp-optimized.conf
+
+# =============================================================================
+# TCP BUFFER OPTIMIZATION
+# =============================================================================
+#
+# PROBLEM: xRDP requests 4MB socket buffers, but Linux defaults wmem_max and
+# rmem_max to ~200KB, causing "trans_write_copy_s failed" errors.
+#
+# SOLUTION: Increase maximum buffer limits to 16MB.
+
+# Maximum socket send buffer (16 MB)
+net.core.wmem_max = 16777216
+
+# Maximum socket receive buffer (16 MB)
+net.core.rmem_max = 16777216
+
+# TCP memory auto-tuning range (min, default, max in bytes)
+# Allows TCP stack to dynamically allocate up to 16MB per socket
+net.ipv4.tcp_wmem = 4096 87380 16777216
+net.ipv4.tcp_rmem = 4096 87380 16777216
+
+# =============================================================================
+# MTU PATH DISCOVERY
+# =============================================================================
+#
+# PROBLEM: VPN tunnels reduce effective MTU to ~1300-1400. With standard 1500
+# MTU, packets get silently dropped when ICMP "fragmentation needed" is blocked.
+#
+# SOLUTION: Enable Packetization Layer Path MTU Discovery (PLPMTUD).
+
+# Enable MTU probing (1 = enabled when ICMP black hole detected)
+net.ipv4.tcp_mtu_probing = 1
+
+# Base MSS for probing (start conservative)
+net.ipv4.tcp_base_mss = 1024
+
+# =============================================================================
+# TCP KEEPALIVE (VPN RESILIENCE)
+# =============================================================================
+#
+# PROBLEM: Default keepalive is 2 hours (7200s). When VPN drops and reconnects,
+# server doesn't detect dead connection for hours, blocking session reconnection.
+#
+# SOLUTION: Aggressive keepalive detects dead connections in ~2 minutes.
+
+# Time before first keepalive probe (seconds)
+# Default: 7200 (2 hours), Optimized: 60 (1 minute)
+net.ipv4.tcp_keepalive_time = 60
+
+# Interval between keepalive probes (seconds)
+# Default: 75, Optimized: 10
+net.ipv4.tcp_keepalive_intvl = 10
+
+# Number of failed probes before declaring connection dead
+# Default: 9, Optimized: 6
+# Total detection time: 60 + (10 * 6) = 120 seconds
+net.ipv4.tcp_keepalive_probes = 6
+
+# =============================================================================
+# TCP SLOW START AFTER IDLE
+# =============================================================================
+#
+# PROBLEM: TCP slow start kicks in after idle periods, causing lag when user
+# returns from break. RDP traffic is bursty and doesn't benefit from slow start.
+#
+# SOLUTION: Disable slow start after idle.
+
+# 0 = disabled (maintain congestion window across idle)
+net.ipv4.tcp_slow_start_after_idle = 0
+
+# =============================================================================
+# OPTIONAL: ADDITIONAL TCP TUNING
+# =============================================================================
+# These settings are good defaults but may already be set on modern kernels.
+
+# Enable TCP window scaling (allows windows > 64KB)
+net.ipv4.tcp_window_scaling = 1
+
+# Enable TCP timestamps (RTT measurement)
+net.ipv4.tcp_timestamps = 1
+
+# Enable TCP selective acknowledgments (better loss recovery)
+net.ipv4.tcp_sack = 1
+
+# TCP congestion control algorithm
+# cubic is good default; bbr may be better for high-latency links
+# net.ipv4.tcp_congestion_control = cubic
+
+# =============================================================================
+# MEMORY CONSIDERATIONS
+# =============================================================================
+# These 16MB buffer settings are per-socket maximums, not guaranteed allocations.
+# Actual memory usage depends on traffic load. For a server with:
+#   - 20 concurrent xRDP sessions
+#   - Each session using ~8MB buffers (4MB send + 4MB recv)
+#   - Total buffer memory: ~160 MB
+#
+# This is modest for servers with 16GB+ RAM. If memory-constrained, reduce to:
+#   net.core.wmem_max = 8388608   # 8 MB
+#   net.core.rmem_max = 8388608   # 8 MB

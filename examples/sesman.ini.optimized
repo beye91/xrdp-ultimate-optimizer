@@ -1,0 +1,70 @@
+# xRDP Session Manager Configuration (Optimized)
+# /etc/xrdp/sesman.ini
+#
+# This is an example optimized sesman.ini with VPN resilience settings.
+# Key changes marked with # OPTIMIZED comments.
+
+[Globals]
+ListenAddress=127.0.0.1
+ListenPort=3350
+EnableUserWindowManager=true
+UserWindowManager=startwm.sh
+DefaultWindowManager=startwm.sh
+
+[Security]
+AllowRootLogin=true
+MaxLoginRetry=4
+TerminalServerUsers=tsusers
+TerminalServerAdmins=tsadmins
+AlwaysGroupCheck=false
+
+[Sessions]
+# OPTIMIZED: Increased from default 10 to support more concurrent users
+MaxSessions=50
+
+# OPTIMIZED: Don't kill sessions when user disconnects
+# This allows users to reconnect after VPN drops
+# Default was: KillDisconnected=true
+KillDisconnected=false
+
+# OPTIMIZED: Set to 0 (infinite) to allow reconnection at any time
+# Default was: DisconnectedTimeLimit=360 (6 minutes)
+DisconnectedTimeLimit=0
+
+# Session idle timeout (0 = no limit)
+# Users can stay connected indefinitely
+IdleTimeLimit=0
+
+# Policy for handling existing sessions on reconnect
+# Always connect to existing session if available
+Policy=Default
+
+[Logging]
+LogFile=/var/log/xrdp-sesman.log
+LogLevel=INFO
+EnableSyslog=true
+SyslogLevel=INFO
+
+[Xorg]
+param=Xorg
+param=-config
+param=xrdp/xorg.conf
+param=-noreset
+param=-nolisten
+param=tcp
+param=-logfile
+param=.xorgxrdp.%s.log
+
+[Xvnc]
+param=Xvnc
+param=-bs
+param=-nolisten
+param=tcp
+param=-localhost
+param=-dpi
+param=96
+
+[Chansrv]
+# Fork a new channel server for each session
+FuseMountName=thinclient_drives
+FileUmask=077
